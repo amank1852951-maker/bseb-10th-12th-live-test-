@@ -1,1 +1,237 @@
-templates/index.html
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BSEB 10th & 12th Live Test</title>
+  <link rel="manifest" href="/static/manifest.json" />
+  <meta name="theme-color" content="#1e293b" />
+  <style>
+    body { font-family: Arial, sans-serif; background: #0b1120; color: #f8fafc; margin: 0; padding: 14px; }
+    .card { max-width: 600px; margin: 0 auto; background: #1e293b; border-radius: 14px; padding: 18px; }
+    .tag { display: inline-block; background: #0f172a; color: #4ade80; border: 1px solid #166534; padding: 5px 10px; border-radius: 999px; font-size: 12px; }
+    .info-box { background: #0f172a; border-radius: 10px; padding: 12px; margin: 12px 0; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+    .rule-box { border-left: 4px solid #facc15; }
+    .status-open { border-left: 4px solid #22c55e; color: #86efac; }
+    .status-closed { border-left: 4px solid #f87171; color: #fca5a5; }
+    label { display: block; margin-top: 10px; margin-bottom: 5px; font-size: 13px; }
+    input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; box-sizing: border-box; }
+    button { width: 100%; margin-top: 14px; padding: 12px; border: none; border-radius: 8px; background: #22c55e; color: #052e16; font-weight: bold; font-size: 15px; cursor: pointer; }
+    button.blue { background: #3b82f6; color: #fff; }
+    .topbar { display: flex; justify-content: space-between; background: #0f172a; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; font-size: 13px; }
+    .timer { color: #facc15; }
+    .opt { display: block; background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 8px; margin-top: 7px; cursor: pointer; font-size: 14px; }
+    .opt input { width: auto; margin-right: 8px; }
+    .prize-card { background: #0f172a; border-radius: 8px; padding: 10px 12px; margin-top: 8px; border-left: 4px solid #22c55e; font-size: 14px; }
+    .p2 { border-left-color: #38bdf8; }
+    .p3 { border-left-color: #f59e0b; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { border-bottom: 1px solid #334155; padding: 7px; text-align: left; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="joinView">
+      <div class="tag">Sunday & Wednesday • 8:00, 12:00, 6:00, 9:00 IST</div>
+      <h2>BSEB 10th & 12th लाइव टेस्ट रूम</h2>
+      <div class="info-box">
+        <b>एंट्री:</b> ₹15 | <b>सीट:</b> Max 60<br/>
+        <b>पूरा प्राइज़ (13+ एंट्री):</b> 1st = <b>₹75</b> | 2nd = <b>₹60</b> | 3rd = <b>₹50</b>
+      </div>
+
+      <div class="info-box rule-box">
+        <b>प्राइज़ नियम:</b><br/>
+        • <b>13 या उससे ज़्यादा एंट्री:</b> पूरा प्राइज़ — 1st <b>₹75</b>, 2nd <b>₹60</b>, 3rd <b>₹50</b>।<br/>
+        • <b>13 से कम एंट्री:</b> रूम के कलेक्शन के हिसाब से प्राइज़ पूल (लगभग 70% हिस्सा: 40% / 20% / 10%) Top 3 में बाँटा जाएगा।
+      </div>
+
+      <label>छात्र का नाम</label>
+      <input type="text" id="studentName" placeholder="अपना पूरा नाम लिखें" />
+
+      <label>क्लास</label>
+      <select id="classSelect" onchange="refreshSlotStatus()">
+        <option value="10th">Class 10th</option>
+        <option value="12th">Class 12th</option>
+      </select>
+
+      <label>लाइव स्लॉट (Entry ₹15)</label>
+      <select id="slotSelect" onchange="refreshSlotStatus()">
+        <option value="SLOT0800|8:00 Live">8:00 Live — Entry ₹15</option>
+        <option value="SLOT1200|12:00 Live">12:00 Live — Entry ₹15</option>
+        <option value="SLOT1800|6:00 Live">6:00 Live — Entry ₹15</option>
+        <option value="SLOT2100|9:00 Live">9:00 Live — Entry ₹15</option>
+      </select>
+
+      <div class="info-box" id="statusBox">स्लॉट स्थिति चेक हो रही है...</div>
+
+      <label>रूम पास / एंट्री कोड</label>
+      <input type="text" id="roomPass" placeholder="रूम कोड डालें" />
+
+      <button onclick="handleJoin()">रूम जॉइन करें</button>
+
+      <button type="button" id="installBtn" class="blue" style="display:none;" onclick="installPWA()">
+        📱 मोबाइल में ऐप इंस्टॉल करें
+      </button>
+    </div>
+
+    <div id="testView" class="hidden">
+      <div class="topbar">
+        <span id="roomMeta">Room</span>
+        <span class="timer">समय: <span id="secLeft">60</span>s</span>
+      </div>
+      <div id="qContainer"></div>
+      <button onclick="handleSubmit()">टेस्ट सबमिट करें</button>
+    </div>
+
+    <div id="resultView" class="hidden">
+      <h2>सर्वर लीडरबोर्ड और Top 3 विजेता</h2>
+      <p id="summaryLine"></p>
+      <div id="top3Box"></div>
+
+      <h3>सभी प्रतिभागी</h3>
+      <table>
+        <thead>
+          <tr><th>Rank</th><th>नाम</th><th>Class</th><th>स्कोर</th><th>समय</th><th>प्राइज़</th></tr>
+        </thead>
+        <tbody id="boardRows"></tbody>
+      </table>
+      <button class="blue" onclick="goHome()">होम पर लौटें</button>
+    </div>
+  </div>
+
+  <script>
+    let state = { name: "", cls: "10th", slotCode: "", slotLabel: "", roomToken: "", questions: [], elapsed: 0, timer: null };
+    let deferredPrompt = null;
+
+    async function refreshSlotStatus() {
+      const cls = document.getElementById("classSelect").value;
+      const [code, label] = document.getElementById("slotSelect").value.split("|");
+      const res = await fetch(`/api/slot-status?slot_code=${encodeURIComponent(code)}&class_name=${encodeURIComponent(cls)}`);
+      const data = await res.json();
+      const box = document.getElementById("statusBox");
+      box.className = `info-box ${data.is_open ? "status-open" : "status-closed"}`;
+      box.innerHTML = `<b>${label} (${cls}):</b> ${data.message}<br/><b>सीट:</b> ${data.used} / ${data.max_seats} भरी हुई`;
+    }
+    refreshSlotStatus();
+
+    async function handleJoin() {
+      const name = document.getElementById("studentName").value.trim();
+      const cls = document.getElementById("classSelect").value;
+      const [slotCode, slotLabel] = document.getElementById("slotSelect").value.split("|");
+      const passcode = document.getElementById("roomPass").value.trim().toUpperCase();
+
+      const res = await fetch("/api/join", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, class_name: cls, slot_code: slotCode, passcode })
+      });
+      const data = await res.json();
+      if (!data.ok) return alert(data.error);
+
+      state = { name, cls, slotCode, slotLabel, roomToken: data.room_token, questions: data.questions, elapsed: 0, timer: null };
+      document.getElementById("joinView").classList.add("hidden");
+      document.getElementById("testView").classList.remove("hidden");
+      document.getElementById("roomMeta").innerText = `${slotLabel} | ${cls} | ${name}`;
+
+      const qContainer = document.getElementById("qContainer");
+      qContainer.innerHTML = "";
+      data.questions.forEach((item) => {
+        let html = `<div style="margin-bottom:14px;"><b>${item.q}</b>`;
+        item.opts.forEach((op, idx) => {
+          html += `<label class="opt"><input type="radio" name="q_${item.id}" value="${idx}" /> ${op}</label>`;
+        });
+        html += `</div>`;
+        qContainer.innerHTML += html;
+      });
+
+      let left = 60;
+      document.getElementById("secLeft").innerText = left;
+      clearInterval(state.timer);
+      state.timer = setInterval(() => {
+        left--;
+        state.elapsed++;
+        document.getElementById("secLeft").innerText = left;
+        if (left <= 0) {
+          clearInterval(state.timer);
+          handleSubmit();
+        }
+      }, 1000);
+    }
+
+    async function handleSubmit() {
+      clearInterval(state.timer);
+      const answers = {};
+      state.questions.forEach((item) => {
+        const picked = document.querySelector(`input[name="q_${item.id}"]:checked`);
+        if (picked) answers[item.id] = parseInt(picked.value, 10);
+      });
+
+      const res = await fetch("/api/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          room_token: state.roomToken,
+          slot_label: state.slotLabel,
+          answers,
+          time_taken: Math.max(1, state.elapsed)
+        })
+      });
+      const data = await res.json();
+      if (!data.ok) return alert(data.error);
+
+      document.getElementById("testView").classList.add("hidden");
+      document.getElementById("resultView").classList.remove("hidden");
+      document.getElementById("summaryLine").innerText =
+        `${state.name} (${state.slotLabel}, ${state.cls}) — स्कोर: ${data.score}/${data.total_q} | समय: ${data.time_taken}s`;
+
+      const labels = ["1st Rank (₹75)", "2nd Rank (₹60)", "3rd Rank (₹50)"];
+      const clsArr = ["", "p2", "p3"];
+      let topHtml = "";
+      for (let i = 0; i < 3; i++) {
+        const w = data.top_3[i];
+        topHtml += `<div class="prize-card ${clsArr[i]}"><b>${labels[i]}:</b> ${w ? `${w.name} (${w.score} अंक, ${w.time}s)` : "—"}</div>`;
+      }
+      document.getElementById("top3Box").innerHTML = topHtml;
+
+      const tbody = document.getElementById("boardRows");
+      tbody.innerHTML = "";
+      data.leaderboard.forEach((r) => {
+        tbody.innerHTML += `<tr><td>#${r.rank}</td><td>${r.name}</td><td>${r.cls}</td><td>${r.score}/${r.total_q}</td><td>${r.time}s</td><td>${r.prize}</td></tr>`;
+      });
+    }
+
+    function goHome() {
+      document.getElementById("resultView").classList.add("hidden");
+      document.getElementById("joinView").classList.remove("hidden");
+      document.getElementById("studentName").value = "";
+      document.getElementById("roomPass").value = "";
+      refreshSlotStatus();
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/static/sw.js").catch(() => {});
+      });
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById("installBtn");
+      if (btn) btn.style.display = "block";
+    });
+
+    async function installPWA() {
+      if (!deferredPrompt) {
+        alert("Chrome के ⋮ मेनू में जाकर 'Install app' या 'Add to Home screen' दबाएं।");
+        return;
+      }
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById("installBtn").style.display = "none";
+    }
+  </script>
+</body>
+</html>
